@@ -50,6 +50,11 @@ input[type=tel]:focus{border-color:var(--blue);background:#fff}
 @media (prefers-color-scheme: dark){ input[type=tel]{background:#0c1a2e} input[type=tel]:focus{background:#162032} }
 button.check{min-height:54px;padding:0 18px;border:0;border-radius:999px;background:var(--coral);color:#fff;font-weight:900;font-size:16.5px;cursor:pointer;white-space:nowrap;font-family:"Fredoka",sans-serif;box-shadow:0 4px 0 #c2410c}
 button.check:active{transform:translateY(2px);box-shadow:0 2px 0 #c2410c}
+.btn-paste{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:900;font-size:16.5px;cursor:pointer;font-family:"Fredoka",sans-serif;letter-spacing:.01em;box-shadow:0 4px 0 var(--blue-dark);margin-bottom:10px}
+.btn-paste:active{transform:translateY(2px);box-shadow:0 2px 0 var(--blue-dark)}
+.share-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:900;font-size:15.5px;cursor:pointer;font-family:"Fredoka",sans-serif;letter-spacing:.01em;padding:10px 12px}
+@media (prefers-color-scheme: dark){ .share-btn{background:#f0f9ff;color:#172554} }
+.share-btn:active{transform:translateY(2px)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{min-height:34px;padding:5px 11px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:12.5px;font-weight:800;cursor:pointer;color:var(--muted)}
 .chip:active{border-color:var(--blue);color:var(--blue)}
@@ -95,6 +100,8 @@ h2{font-size:20px;margin:0 0 12px;font-family:"Fredoka",sans-serif;line-height:1
 
   <section class="card card-check" aria-labelledby="check-h">
     <label id="check-h" for="num">👇 Paste the number here</label>
+    <button class="btn-paste" id="pasteBtn" type="button">📋 Paste Number</button>
+    <p class="small" id="pasteHint" style="display:none;margin:0 0 10px"></p>
     <div class="row">
       <input type="tel" id="num" placeholder="+65 9123 4567" autocomplete="off" inputmode="tel">
       <button class="check" id="go">Check it!</button>
@@ -104,6 +111,7 @@ h2{font-size:20px;margin:0 0 12px;font-family:"Fredoka",sans-serif;line-height:1
       <button class="chip" data-ex="+4221234567">Try a tricky one: +422</button>
       <button class="chip" data-ex="+6531234567">Try +65 3… internet phone</button>
       <button class="chip" data-ex="+18095551234">Try +1 809… trick</button>
+      <button class="chip" data-ex="+19749287581">Try +1 974… fake area code</button>
       <button class="chip" data-ex="+6591234567">Try +65 9… mobile</button>
     </div>
     <p class="small" style="margin-top:10px">⭐ Even a green light can be a trick! Bad guys can fake a number so it <i>looks</i> real. If you’re not sure, always ask a grown-up.</p>
@@ -148,6 +156,7 @@ h2{font-size:20px;margin:0 0 12px;font-family:"Fredoka",sans-serif;line-height:1
     <ul class="tight">
       <li><span class="mini-dot dot-red"></span><span><b>+422</b> — No country uses this. It’s not real. Don’t answer!</span></li>
       <li><span class="mini-dot dot-red"></span><span><b>+1 809 / 829 / 849, 876, 268, 473</b> — Looks like USA, but it’s far away in the Caribbean. Calling back can cost a lot.</span></li>
+      <li><span class="mini-dot dot-red"></span><span><b>+1 with a made-up area code — like 974</b> — Looks like USA / Canada, but no real phone uses that area code. It’s faked. Don’t answer!</span></li>
       <li><span class="mini-dot dot-yellow"></span><span><b>+232, +234, +269</b> — Often used for the one-ring trick. Don’t call back!</span></li>
       <li><span class="mini-dot dot-yellow"></span><span>Any surprise call from overseas — let it go to voicemail. A real person will leave a message.</span></li>
     </ul>
@@ -157,7 +166,7 @@ h2{font-size:20px;margin:0 0 12px;font-family:"Fredoka",sans-serif;line-height:1
   <a class="btn btn-ghost" href="https://www.scamshield.gov.sg/" target="_blank" rel="noopener" style="margin-bottom:10px">Got a strange message? Check it in ScamShield →</a>
   <p class="small" style="text-align:center">For grown-ups: If money was lost, call your bank first, then <a href="https://eservices1.police.gov.sg/" target="_blank" rel="noopener">make a police report</a>. Telling ScamShield is helpful, but it’s not the same as a police report.</p>
 
-  <p class="footer">Made for quick checks on your phone.<br>We guess the country from the number only — numbers can be faked.</p>
+  <p class="footer">Made for quick checks on your phone.<br>We guess the country from the number only — numbers can be faked.<br>+1 area codes checked against NANPA’s official list (Nov 2026).</p>
 </div>
 <script>
 var CC = {
@@ -169,10 +178,25 @@ var CC = {
 };
 var CARIB = {"268":"Antigua & Barbuda","284":"British Virgin Islands","473":"Grenada","649":"Turks & Caicos","767":"Dominica","809":"Dominican Republic","829":"Dominican Republic","849":"Dominican Republic","876":"Jamaica"};
 var WANGIRI = {"232":1,"234":1,"269":1};
+// Every +1 (USA / Canada / NANP) area code that is NOT in service, as 3-digit
+// chunks — never given out, saved for later, or not allowed at all (like 911).
+// From NANPA's official NPA report, file date 30 Nov 2026: 314 codes.
+// A call "from" one of these cannot be a real phone — the number is faked.
+var NANP_NOT_IN_USE = "200211221222230232233237238241243244245247255258259261265266271273275277278280282285286287288290291292293294295296297298299300311322328333335338342344348349355356358359362366370371372373374375376377378379381383384387388389390391392393394395396397398399400411420421422426427429433439444446449451452453454455456459460461462466467476477481482485486487488489490491492493494495496497498499511535536537545546547549550552553554555556558560565568569576578583589590591592593594595596597598599611625627632634635637638642643644648652653654655663665666668673674675676677685687688690691692693694695696697698699711722723733735736739741744745746749750751752755756759761764766768776777783788789790791792793794795796797798799811822823824827834836841842846851852853871874875880881882883884885886887889890891892893894895896897898899911921922923926927932933935944946950953955957958960961962963964965966967968969974976977981982987988990991992993994995996997998999";
+var TOLLFREE = {"800":1,"833":1,"844":1,"855":1,"866":1,"877":1,"888":1};
+function nanpNotInUse(area){
+  for(var i=0;i+3<=NANP_NOT_IN_USE.length;i+=3){ if(NANP_NOT_IN_USE.substr(i,3)===area) return true; }
+  return false;
+}
 
 function clean(v){
   v = (v||"").trim().replace(/[\s\-\(\)\.]/g,"");
   if(v.indexOf("00")===0) v = "+"+v.slice(2);
+  // Safety: keep ONLY digits and one leading +. Pasted letters, symbols or
+  // markup are dropped here, so user input can never be injected into the page.
+  var plus = v.charAt(0)==="+";
+  v = v.replace(/[^0-9]/g,"");
+  v = (plus?"+":"")+v;
   if(v && v[0]!=="+"){
     if(/^65[0-9]{8}$/.test(v)) v="+"+v;
     else if(/^[3689][0-9]{7}$/.test(v)) v="+65"+v;
@@ -180,8 +204,28 @@ function clean(v){
   }
   return v;
 }
+function openWhatsApp(text){
+  window.open("https://wa.me/?text="+encodeURIComponent(text), "_blank");
+}
+function shareResult(text){
+  if(navigator.share){
+    navigator.share({text:text}).catch(function(err){
+      if(!err || err.name!=="AbortError") openWhatsApp(text);
+    });
+  } else {
+    openWhatsApp(text);
+  }
+}
 function check(){
   var raw = document.getElementById("num").value;
+  // Look at the raw paste BEFORE clean() tidies it: a leading +65 or 0065
+  // is how a number shows when it came from overseas, and bare short codes
+  // (1800…, 7xxxx) are Singapore things, not +1 numbers.
+  var rawTrim = (raw||"").trim();
+  var rawSquash = rawTrim.replace(/[\s\-\(\)\.]/g,"");
+  var hadIntl = rawSquash.charAt(0)==="+" || rawSquash.indexOf("00")===0;
+  var overseas65 = /^(\+65|0065)/.test(rawSquash);
+  var rawDigits = raw.replace(/[^0-9]/g,"");
   var v = clean(raw);
   var box = document.getElementById("result");
   function tl(level){
@@ -192,7 +236,20 @@ function check(){
   }
   function show(level,badge,title,body){
     box.className="result show "+level;
-    box.innerHTML= tl(level) + '<span class="badge">'+badge+'</span><h3>'+title+'</h3>'+body;
+    var html = tl(level) + '<span class="badge">'+badge+'</span><h3>'+title+'</h3>'+body;
+    // Red and yellow results get a one-tap "tell a grown-up" button.
+    // No phone number is stored — the share sheet / WhatsApp chooser
+    // lets the child pick Mum or Dad.
+    if(level==="high" || level==="caution"){
+      html += '<button type="button" class="share-btn" id="shareBtn">📤 Send to Mum / Dad</button>';
+    }
+    box.innerHTML = html;
+    var sb = document.getElementById("shareBtn");
+    if(sb){
+      var verdict = level==="high" ? "STOP" : "WAIT";
+      var shareText = "Hey, I got a strange call from "+v+". Scam Check says "+verdict+" — "+title+". Should I block it?";
+      sb.addEventListener("click", function(){ shareResult(shareText); });
+    }
     // Keep the result in view without the reader having to hunt for it:
     // only nudge the page if the result would fall outside the viewport.
     try{
@@ -206,33 +263,93 @@ function check(){
   }
   if(!v || v.length<4){ show("caution","🟡 Wait — need more numbers","Type the whole number","<p>Start with the country code, like +65… Then tap Check it!</p>"); return; }
   var digits = v.slice(1);
+  // Bare Singapore short codes first, before they can look like +1 numbers.
+  if(!hadIntl && rawDigits.indexOf("1800")===0 && rawDigits.length>=4 && rawDigits.length<=10){
+    show("caution","🟡 Wait — Free-call number","Singapore 1800 number — free to call","<p>1800 numbers are free to call in Singapore. But still check who it really is before you trust it — and <b>never share an OTP</b> or secret code, even if they ask nicely.</p>"); return;
+  }
+  if(!hadIntl && rawDigits.length===5 && rawDigits.charAt(0)==="7"){
+    show("caution","🟡 Wait — Not a phone","That’s a text sender, not a phone","<p>Short numbers like "+rawDigits+" only send text messages — you can’t call them. Don’t call it back. If the message looks strange, check it in ScamShield and tell a grown-up.</p>"); return;
+  }
   if(digits.indexOf("422")===0){
     show("high","🔴 Stop — Don't answer","+422 is not a real place","<p>No country uses +422. Don’t answer, don’t call back. Block it and tell a grown-up.</p>"); return;
   }
   if(digits[0]==="1"){
+    if(digits.length!==11){
+      show("high","🔴 Stop — Wrong number of numbers", digits.length<11 ? "Too short for USA / Canada" : "Too long for USA / Canada","<p>Real +1 numbers have exactly 10 numbers after the +1. This one has "+(digits.length-1)+". It can’t be a real phone — don’t call back. Block it and tell a grown-up.</p>"); return;
+    }
     var area = digits.slice(1,4);
     if(CARIB[area]){
       show("high","🔴 Stop — It's a trick","Looks like USA, but it's "+CARIB[area]+" (+1 "+area+")","<p>This is a one-ring trick from the Caribbean. Don’t call back — it can cost lots of money.</p>"); return;
+    }
+    var exch = digits.slice(4,7);
+    var line = digits.slice(7,11);
+    if(area==="900"){
+      show("high","🔴 Stop — Costs money!","USA / Canada 900 number (+1 900)","<p>Calling this number costs money — lots of it. Don’t call back.</p>"); return;
+    }
+    // 555 as an area code is handled by the 01xx rule below, not this list.
+    if(area[0]==="0" || area[0]==="1" || (area!=="555" && nanpNotInUse(area))){
+      show("high","🔴 Stop — Fake number","Area code "+area+" is not in use (+1 "+area+")","<p>No real phone in USA or Canada has this area code — it was never given to anyone. So this number is faked. Don’t answer, don’t call back. Block it and tell a grown-up.</p>"); return;
+    }
+    // 555-01xx is the made-up range used in movies and ads — not real phones.
+    // (Other 555 numbers, like 555-1212, are real services, so only 01xx flags.)
+    if(exch==="555" && line.slice(0,2)==="01"){
+      show("high","🔴 Stop — Fake number","That’s a made-up movie number","<p>Numbers with 555-01 in them are pretend numbers used in movies and ads — no real phone has one. Don’t answer, don’t call back. Block it and tell a grown-up.</p>"); return;
+    }
+    if(exch[0]==="0" || exch[0]==="1"){
+      show("high","🔴 Stop — Fake number","This +1 number can't be real","<p>Real USA / Canada numbers never have 0 or 1 after the area code — this one does, so it’s faked. Don’t answer, don’t call back. Block it and tell a grown-up.</p>"); return;
+    }
+    if(TOLLFREE[area]){
+      show("caution","🟡 Wait — Ask a grown-up","Free-call number (+1 "+area+")","<p>Big companies use these, but bad guys can fake them too — a free-call number doesn’t tell you who is really calling. If you weren’t expecting it, let it ring and ask a grown-up.</p>"); return;
     }
     show("caution","🟡 Wait — Ask a grown-up","From USA / Canada (+1)","<p>Were you expecting this call? If not, let it ring. Never call back a one-ring call.</p>"); return;
   }
   var code=null, info=null;
   [3,2].forEach(function(len){ if(!code){ var c=digits.slice(0,len); if(CC[c]){code=c; info=CC[c];} }});
-  if(!info){ show("caution","🟡 Wait — We don't know this one","We can't tell where it's from","<p>Number: <b>"+v+"</b>. If it’s a surprise, don’t answer and don’t call back. Ask a grown-up, check ScamShield, or call 1799.</p>"); return; }
+  if(!info){
+    if(digits.length>=4 && digits.length<=6){ show("high","🔴 Stop — Too short","Too short to be a real phone number","<p>That number is very short — real phone numbers are longer than that. Don’t answer and don’t call back. Tell a grown-up.</p>"); return; }
+    show("caution","🟡 Wait — We don't know this one","We can't tell where it's from","<p>Number: <b>"+v+"</b>. If it’s a surprise, don’t answer and don’t call back. Ask a grown-up, check ScamShield, or call 1799.</p>"); return;
+  }
   var nat = digits.slice(code.length);
   if(code==="65"){
     if(nat.indexOf("1900")===0){ show("high","🔴 Stop — Costs money!","Singapore 1900 number","<p>Calling this number costs money. Don’t call back.</p>"); return; }
+    if(nat.indexOf("1800")===0){ show("caution","🟡 Wait — Free-call number","Singapore 1800 number — free to call","<p>1800 numbers are free to call in Singapore. But still check who it really is before you trust it — and <b>never share an OTP</b> or secret code, even if they ask nicely.</p>"); return; }
+    if(nat.length!==8){ show("high","🔴 Stop — Wrong number of numbers", nat.length<8 ? "Too short for Singapore" : "Too long for Singapore","<p>Real Singapore numbers have exactly 8 numbers after +65. This one has "+nat.length+". It can’t be a real phone — don’t call back. Block it and tell a grown-up.</p>"); return; }
+    var ovNote = overseas65 ? "<p>🌍 You pasted it with +65 in front. If this number <i>showed</i> as +65 on a call, it came from overseas — ask a grown-up before you answer or call back.</p>" : "";
     var d=nat[0];
-    if(d==="3"){ show("caution","🟡 Wait — Be extra careful","Singapore internet phone (+65 3…)","<p>This is an internet phone, not a normal mobile. It might still be okay, but if it asks for money, secret codes, or Singpass — hang up and ask a grown-up or call 1799.</p>"); return; }
-    if(d==="8"||d==="9"){ show("ok","🟢 Looks okay","Singapore mobile phone (+65 "+d+"…)","<p>This looks like a normal Singapore mobile. But remember — numbers can be faked! If the person rushes you or asks for money or codes, hang up and call 1799.</p>"); return; }
-    if(d==="6"){ show("ok","🟢 Looks okay","Singapore home / office phone (+65 6…)","<p>This looks like a home or office phone. If it’s a surprise, or it asks for money or secret codes, hang up and ask a grown-up.</p>"); return; }
-    show("caution","🟡 Wait — Ask a grown-up","Singapore number (+65)","<p>Number: <b>"+v+"</b>. If it’s a surprise, let it ring and tell a grown-up.</p>"); return;
+    if(d==="3"){ show("caution","🟡 Wait — Be extra careful","Singapore internet phone (+65 3…)","<p>This is an internet phone, not a normal mobile. It might still be okay, but if it asks for money, secret codes, or Singpass — hang up and ask a grown-up or call 1799.</p>"+ovNote); return; }
+    if(d==="8"||d==="9"){
+      if(overseas65){ show("caution","🟡 Wait — Ask a grown-up","Singapore mobile phone (+65 "+d+"…)","<p>This looks like a normal Singapore mobile.</p>"+ovNote); return; }
+      show("ok","🟢 Looks okay","Singapore mobile phone (+65 "+d+"…)","<p>This looks like a normal Singapore mobile. But remember — numbers can be faked! If the person rushes you or asks for money or codes, hang up and call 1799.</p>"); return;
+    }
+    if(d==="6"){
+      if(overseas65){ show("caution","🟡 Wait — Ask a grown-up","Singapore home / office phone (+65 6…)","<p>This looks like a home or office phone.</p>"+ovNote); return; }
+      show("ok","🟢 Looks okay","Singapore home / office phone (+65 6…)","<p>This looks like a home or office phone. If it’s a surprise, or it asks for money or secret codes, hang up and ask a grown-up.</p>"); return;
+    }
+    show("caution","🟡 Wait — Ask a grown-up","Singapore number (+65)","<p>Number: <b>"+v+"</b>. If it’s a surprise, let it ring and tell a grown-up.</p>"+ovNote); return;
   }
+  if(digits.length>=4 && digits.length<=6){ show("high","🔴 Stop — Too short","Too short to be a real phone number","<p>That number is very short — real phone numbers from other countries are longer than that. Don’t answer and don’t call back. Tell a grown-up.</p>"); return; }
   if(WANGIRI[code]){
     show("caution","🟡 Wait — One-ring trick","+"+code+" — "+info.n,"<p>This place is often used for the one-ring trick. If it rang only once, don’t call back! Let it go to voicemail.</p>"); return;
   }
   show("caution","🟡 Wait — Ask a grown-up","+"+code+" — "+info.n,"<p>This is from another country. If you weren’t expecting it, don’t answer and don’t call back. Not sure? Check ScamShield or ask a grown-up.</p>");
 }
+document.getElementById("pasteBtn").addEventListener("click",function(){
+  var hint = document.getElementById("pasteHint");
+  var inp = document.getElementById("num");
+  function fallback(){
+    hint.style.display="block";
+    hint.textContent="Hmm, I can’t paste by myself here — tap the number box, long-press it, then tap Paste.";
+    inp.focus();
+  }
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      if(t && t.trim()){ inp.value=t.trim(); hint.style.display="none"; check(); }
+      else fallback();
+    }).catch(function(){ fallback(); });
+  } else {
+    fallback();
+  }
+});
 document.getElementById("go").addEventListener("click",check);
 document.getElementById("num").addEventListener("keydown",function(e){ if(e.key==="Enter") check(); });
 document.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ document.getElementById("num").value=c.getAttribute("data-ex"); check(); }); });
